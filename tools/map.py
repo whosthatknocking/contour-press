@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 import re
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import trimesh
@@ -33,6 +34,27 @@ def check(mesh, width):
     )
 
 
+def relief_value(value):
+    factor = float(value)
+    if not 0 < factor <= 5:
+        raise argparse.ArgumentTypeError(
+            "Terrain relief must be greater than 0 and at most 5."
+        )
+    return factor
+
+
+def variant(folder, factor):
+    return folder / f"{float(factor)}x"
+
+
+def read_mesh(folder):
+    with np.load(folder / "mesh.npz") as data:
+        return (
+            trimesh.Trimesh(data["vertices"], data["faces"], process=False),
+            data["roof"],
+        )
+
+
 def preview(args, folder):
     if folder.exists():
         raise SystemExit(
@@ -43,33 +65,103 @@ def preview(args, folder):
             raise SystemExit(
                 "Expected latitude then longitude, outside the polar regions."
             )
-    if not (
-        500 <= args.span <= 8000 and 0 < args.relief <= 5 and math.isfinite(args.angle)
-    ):
-        raise SystemExit(
-            "Use a 500–8000 m span, a positive relief up to 5 and a finite angle."
-        )
+    if not 500 <= args.span <= 8000 or not math.isfinite(args.angle):
+        raise SystemExit("Use a 500–8000 m span and a finite angle.")
+    factors = args.relief
+    if len(set(factors)) != len(factors):
+        raise SystemExit("Choose distinct relief factors, for example --relief 1 1.48.")
+    comparing = len(factors) > 1
+    horizontal = args.span * 1000 / 216
+    print(f"Width {args.span:g} m · horizontal scale 1:{horizontal:,.0f}")
     layers, target, elevation = load(args)
     profiles = {}
     if args.lidar:
         from lidar import prepare
 
         elevation, profiles = prepare(args.lidar, args.span, layers["buildings"])
-    mesh, roof = triangulate(*layout(args, layers, target, elevation, profiles))
-    check(mesh, 216)
-    folder.mkdir(parents=True)
-    render(mesh, folder)
-    render(mesh, folder, roof)
-    np.savez(
-        folder / "mesh.npz",
-        vertices=mesh.vertices.astype("f"),
-        faces=mesh.faces.astype("i"),
-        roof=roof,
-    )
-    (folder / "settings.json").write_text(
-        json.dumps(vars(args), default=str, indent=2) + "\n"
-    )
-    print("Review", folder / "preview.png", "and", folder / "detail.png")
+    # Stage the whole comparison together. A failed render leaves no partial build.
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=folder.parent) as tmp:
+        root = Path(tmp) / "preview"
+        heights = {}
+        for factor in factors:
+            opts = argparse.Namespace(**vars(args))
+            opts.relief = factor
+            path = variant(root, factor) if comparing else root
+            path.mkdir(parents=True)
+            print(
+                f"Building {factor}× terrain · vertical scale 1:{horizontal/factor:,.0f}"
+            )
+            mesh, roof = triangulate(*layout(opts, layers, target, elevation, profiles))
+            check(mesh, 216)
+            heights[factor] = float(mesh.extents[2])
+            np.savez(
+                path / "mesh.npz",
+                vertices=mesh.vertices.astype("f"),
+                faces=mesh.faces.astype("i"),
+                roof=roof,
+            )
+            (path / "settings.json").write_text(
+                json.dumps(vars(opts), default=str, indent=2) + "\n"
+            )
+            del mesh
+
+        # Reopen the saved meshes one at a time, with identical framing for every factor.
+        for factor in factors:
+            path = variant(root, factor) if comparing else root
+            mesh, roof = read_mesh(path)
+            if comparing:
+                height = max(heights.values())
+                render(mesh, path, frame_height=height)
+                render(mesh, path, low=True, frame_height=height)
+            else:
+                render(mesh, path)
+            render(mesh, path, roof)
+            del mesh
+        if comparing:
+            info = dict(
+                name=args.name,
+                span=args.span,
+                options=[
+                    dict(factor=f, height=h, directory=variant(root, f).name)
+                    for f, h in heights.items()
+                ],
+            )
+            template = Path(__file__).with_name("compare.html").read_text()
+            (root / "compare.html").write_text(
+                template.replace("/*BUILD*/null", json.dumps(info))
+            )
+        root.rename(folder)
+    if comparing:
+        print("Review", folder / "compare.html")
+        for f, h in heights.items():
+            print(
+                f"{f}× · {h:.1f} mm tall · python tools/map.py sample {args.name} --relief {f}"
+            )
+    else:
+        print("Review", folder / "preview.png", "and", folder / "detail.png")
+
+
+def selected_folder(folder, factor):
+    if (folder / "compare.html").is_file():
+        if factor is None or not (variant(folder, factor) / "mesh.npz").is_file():
+            available = sorted(p.parent.name[:-1] for p in folder.glob("*x/mesh.npz"))
+            raise SystemExit(
+                "Select one saved --relief value from " + ", ".join(available)
+            )
+        return variant(folder, factor)
+    if not (folder / "mesh.npz").is_file():
+        raise SystemExit("Run preview with the same name first.")
+    if factor is not None:
+        settings = folder / "settings.json"
+        if (
+            not settings.is_file()
+            or json.loads(settings.read_text()).get("relief") != factor
+        ):
+            raise SystemExit(
+                "That relief was not previewed. Check the build name and factor."
+            )
+    return folder
 
 
 def export(mesh, path, width):
@@ -121,7 +213,16 @@ def main():
     )
     p.add_argument("--street", help="Exact mapped street name to raise")
     p.add_argument("--trails", action="store_true", help="Include named paths")
-    p.add_argument("--span", type=float, default=3650, help="Ground width in metres")
+    area = p.add_mutually_exclusive_group()
+    area.add_argument(
+        "--span", type=float, default=3650, help="Ground width in metres (default 3650)"
+    )
+    area.add_argument(
+        "--scale",
+        type=float,
+        metavar="DENOMINATOR",
+        help="Horizontal scale, e.g. 15000 for 1:15,000 on the 216 mm base",
+    )
     p.add_argument(
         "--angle",
         type=float,
@@ -129,14 +230,25 @@ def main():
         help="Degrees clockwise from the page top to north",
     )
     p.add_argument(
-        "--relief", type=float, default=1.48, help="Scale factor for terrain height"
+        "--relief",
+        type=relief_value,
+        nargs="+",
+        default=[1.48],
+        metavar="FACTOR",
+        help="Terrain multiplier (default 1.48). Compare with --relief 1 1.25 1.48.",
     )
-    sub.add_parser(
-        "sample", help="Render and export a 26 mm test from a preview"
-    ).add_argument("name")
-    sub.add_parser("export", help="Write the 216 mm STL from a preview").add_argument(
-        "name"
-    )
+    for command, help_text in [
+        ("sample", "Render and export a 26 mm test from a preview"),
+        ("export", "Write the 216 mm STL from a preview"),
+    ]:
+        output = sub.add_parser(command, help=help_text)
+        output.add_argument("name")
+        output.add_argument(
+            "--relief",
+            type=relief_value,
+            metavar="FACTOR",
+            help="Select one of the saved comparison factors.",
+        )
     args = parser.parse_args()
     if args.action == "lookup":
         return lookup(args.address)
@@ -146,19 +258,19 @@ def main():
         )
     folder = Path("build") / args.name
     if args.action == "preview":
+        if args.scale is not None:
+            args.span = args.scale * 216 / 1000
         return preview(args, folder)
-    if not (folder / "mesh.npz").is_file():
-        parser.error("Run preview with the same name first.")
-    with np.load(folder / "mesh.npz") as data:
-        mesh = trimesh.Trimesh(data["vertices"], data["faces"], process=False)
-        if args.action == "sample":
-            piece, shift = crop(mesh, data["roof"])
-            check(piece, 26)
-            render(piece, folder, sample=True)
-            print("Crop translation in mm", shift)
-            export(piece, folder / "test-26mm.stl", 26)
-        else:
-            export(mesh, folder / "map-216mm.stl", 216)
+    folder = selected_folder(folder, args.relief)
+    mesh, roof = read_mesh(folder)
+    if args.action == "sample":
+        piece, shift = crop(mesh, roof)
+        check(piece, 26)
+        render(piece, folder, sample=True)
+        print("Crop translation in mm", shift)
+        export(piece, folder / "test-26mm.stl", 26)
+    else:
+        export(mesh, folder / "map-216mm.stl", 216)
 
 
 if __name__ == "__main__":

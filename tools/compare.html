@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terrain comparison · Contour Press</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; color: #183441; background: #f5f4ef; font: 15px/1.5 system-ui,sans-serif }
+main { width: min(1120px, 100%); margin: auto; padding: 26px 3vw }
+h1 { font-size: clamp(26px, 4vw, 36px); letter-spacing: -.04em; margin: 2px 0 }
+p { margin: 4px 0; color: #48616c }
+small { color: #247062; text-transform: uppercase; font-weight: 700; letter-spacing: .17em }
+header, nav, .labels, .control { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+header, .labels { justify-content: space-between; margin-bottom: 15px }
+button, select { color: inherit; font: 600 14px system-ui; background: white; border: 1px solid #b6c6c5; padding: 8px 11px; border-radius: 6px; cursor: pointer }
+button:hover, select:hover { border-color: #146b62 }
+button[aria-pressed=true] { background: #174956; color: white; border-color: #174956 }
+.labels { font-variant-numeric: tabular-nums; margin: 16px 0 9px }
+.labels span { font-size: 14px; margin-inline: 5px }
+.labels label:last-child { text-align: right }
+#stage { position: relative; overflow: hidden; border-radius: 9px; background: #263e4d; --x: 50% }
+img { width: 100%; display: block; pointer-events: none }
+#before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--x)) 0 0) }
+#divider { width: 2px; height: 100%; position: absolute; top: 0; left: var(--x); background: white; transform: translateX(-50%) }
+#divider::before { content: '↔'; background: white; border-radius: 50%; font-size: 21px; text-align: center; width: 40px; line-height: 40px; position: absolute; top: 50%; transform: translate(-48%,-50%); box-shadow: 0 0 10px #17242e44 }
+input { opacity: 0; margin: 0; position: absolute; inset: 0; width: 100%; height: 100%; cursor: ew-resize }
+#stage:focus-within { outline: 3px solid #22828a }
+.control { margin: 10px 0 }
+.control button { font-size: 13px }
+section { border-top: 1px solid #c3d1cb; margin-top: 20px; padding-top: 12px }
+pre { background: #193341; color: #faf9f4; padding: 14px; border-radius: 6px; overflow: auto }
+footer { font-size: 12px; color: #536b73; margin-top: 20px }
+@media(max-width:680px) {
+  .labels span { display: block; font-size: 12px; margin: 5px 0 0 }
+  button, select { padding: 8px; font-size: 13px }
+  .labels label { max-width: 48% }
+}
+</style>
+<main>
+<header>
+  <div><small>Contour Press</small><h1>Compare terrain heights</h1><p id="scale"></p></div>
+  <nav aria-label="Camera">
+    <button data-view="preview" aria-pressed="true">Overview</button>
+    <button data-view="low" aria-pressed="false">Low view</button>
+    <button data-view="detail" aria-pressed="false">Roof detail</button>
+  </nav>
+</header>
+<div class="labels">
+  <label><select id="left" aria-label="Left terrain multiplier"></select><span id="leftInfo"></span></label>
+  <label><select id="right" aria-label="Right terrain multiplier"></select><span id="rightInfo"></span></label>
+</div>
+<div id="stage">
+  <img id="after" alt="Right terrain preview"><img id="before" alt="Left terrain preview">
+  <div id="divider"></div>
+  <input id="split" type="range" min="0" max="100" step="0.5" value="50" aria-label="Percentage showing left view">
+</div>
+<div class="control">
+  <button data-position="100" id="showLeft"></button>
+  <button data-position="50">Compare</button>
+  <button data-position="0" id="showRight"></button>
+</div>
+<p>Drag the divider to compare the same crop. Heights include the base and buildings. At 1.0×, terrain uses the same horizontal and vertical scale.</p>
+<section>
+  <label><strong>Choose a relief for printing</strong> <select id="choice"><option value="">Select a scale…</option></select></label>
+  <div id="commands" hidden>
+    <p>Run the first command from the project root. Check the sample before running the second.</p>
+    <pre><code id="steps"></code></pre>
+  </div>
+</section>
+<footer>Local preview · Keep the images private if they identify a location.</footer>
+</main>
+<script>
+const build = /*BUILD*/null;
+const get = id => document.getElementById(id);
+const variants = build.options;
+const ratio = n => '1:' + Math.round(n).toLocaleString('en-US');
+const horizontal = build.span * 1000 / 216;
+get('scale').textContent = build.span.toLocaleString('en-US') + ' m per side · 216 mm square · ' + ratio(horizontal) + ' horizontal';
+const label = item => item.directory.slice(0,-1) + '×';
+for (const id of ['left','right','choice']) {
+  variants.forEach((item,index) => get(id).add(new Option(label(item), index)));
+}
+get('right').value = variants.length - 1;
+let view = 'preview';
+function update() {
+  for (const side of ['left','right']) {
+    const item = variants[get(side).value];
+    const img = get(side === 'left' ? 'before' : 'after');
+    img.src = item.directory + '/' + view + '.png';
+    img.alt = label(item) + ' ' + view;
+    get(side + 'Info').textContent = item.height.toFixed(1) + ' mm high · ' + ratio(horizontal/item.factor) + ' vertical';
+    get(side === 'left' ? 'showLeft' : 'showRight').textContent = 'Show ' + label(item);
+  }
+}
+function position(x) {
+  get('split').value = x;
+  get('stage').style.setProperty('--x', x + '%');
+  get('divider').hidden = +x === 0 || +x === 100;
+}
+for (const side of ['left','right']) {
+  get(side).onchange = () => {
+    const other = get(side === 'left' ? 'right' : 'left');
+    if (other.value === get(side).value) other.value = (+other.value + 1) % variants.length;
+    position(50);
+    update();
+  };
+}
+for (const button of document.querySelectorAll('[data-view]')) {
+  button.onclick = () => {
+    view = button.dataset.view;
+    for (const item of document.querySelectorAll('[data-view]')) {
+      item.setAttribute('aria-pressed', String(item === button));
+    }
+    update();
+  };
+}
+get('split').oninput = event => position(event.target.value);
+for (const button of document.querySelectorAll('[data-position]')) {
+  button.onclick = () => position(button.dataset.position);
+}
+get('choice').onchange = () => {
+  const choice = get('choice').value;
+  get('commands').hidden = choice === '';
+  if (choice === '') return;
+  const factor = variants[choice].directory.slice(0,-1);
+  get('steps').textContent = ['sample','export'].map(command =>
+    'python tools/map.py ' + command + ' ' + build.name + ' --relief ' + factor
+  ).join('\n');
+};
+update();
+</script>
+</html>

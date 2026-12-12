@@ -19,8 +19,8 @@ The images are renders of the assembled parts. [Print estimates and data credits
 [**Follow the recipe**](docs/recipe.md) · [**Copy the generation prompt**](docs/prompt.md)
 
 1. Verify a point inside the intended building. A street address can resolve to the curb.
-2. Compare a neighborhood crop with a wider landscape. At a fixed print size, a smaller area gives each roof more room. Check the oblique preview and close-up before exporting.
-3. Print a **26 mm square sample** cut from the chosen mesh. It preserves street widths, roof slopes and chimney size at the final scale.
+2. Choose a ground width with `--span` or a horizontal scale with `--scale`. A smaller area gives each roof more room. Then compare the same crop with `--relief 1 1.25 1.48`. Open `build/<name>/compare.html` to slide between natural and exaggerated terrain, inspect the low view and [choose a scale](docs/recipe.md#3-choose-the-crop-and-terrain-height).
+3. Print a **26 mm square sample** cut from the chosen mesh. Use the selected factor for both commands, such as `sample close --relief 1.25` and `export close --relief 1.25`.
 4. Export the **216 × 216 mm STL** from the same geometry. The [print settings](docs/recipe.md#4-print-the-small-test-first) target a Bambu Lab P1S with a 0.4 mm nozzle and one color of PLA.
 
 The [generator](tools/map.py) combines terrain, streets and building footprints. Roof shapes are inferred unless local lidar supports a fit. The chimney is a symbolic marker.
