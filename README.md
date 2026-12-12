@@ -1,6 +1,8 @@
-# City Map
+# Contour Press
 
-Turn an address and its surrounding landscape into a single-color, printable relief. The idea is to recognize a place at two scales. From across a room you can follow a coastline or a ridge. Up close you can trace the streets, pick out pitched roofs and find one house marked by a chimney.
+Turn real terrain, streets, and building footprints into a 3D-printable relief map. Mark a favorite building with a tiny chimney, preview the model, and export a test piece or the full map as an STL.
+
+Contour Press is a Python tool designed for single-color printing. From across the room you can follow a coastline or a ridge. Up close you can trace the streets and pick out individual rooftops.
 
 [**Follow the recipe**](docs/recipe.md) · [**Copy the generation prompt**](docs/prompt.md)
 
