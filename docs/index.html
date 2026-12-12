@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golden Gate Bridge · Compare terrain heights · Contour Press</title>
+<meta name="description" content="Slide between three relief maps of the Golden Gate Bridge to see how vertical exaggeration changes a 216 mm print.">
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #f7f6f1; color: #152f3a; font: 16px/1.5 system-ui, sans-serif }
+main { max-width: 1180px; padding: 0 4vw 22px; margin: auto }
+header, .heading, .settings, .row, nav, .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+header, .heading, .settings, .row { justify-content: space-between }
+header { padding: 16px 0; border-bottom: 1px solid #cfd6d2; font-weight: 700 }
+header span { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; letter-spacing: -.04em }
+a { color: #096457; text-underline-offset: 3px }
+header a { font-size: 14px }
+.heading { margin: 24px 0 18px }
+h1 { margin: 0; font-size: clamp(27px,4vw,42px); line-height: 1.15; letter-spacing: -.045em }
+p { margin: 5px 0; color: #47606b }
+button, select { cursor: pointer; background: transparent; color: inherit; font: 600 14px system-ui; border: 1px solid #becac8; border-radius: 7px; padding: 9px 13px }
+nav, .controls { gap: 5px }
+button:hover, select:hover { border-color: #136456 }
+button[aria-pressed=true] { color: white; background: #173746; border-color: #173746 }
+button:focus-visible, select:focus-visible, #stage:focus-within { outline: 3px solid #e6863f; outline-offset: 3px }
+#stage { --cut: 50%; overflow: hidden; position: relative; background: #1b3042; border-radius: 12px }
+img { display: block; width: 100%; pointer-events: none }
+#leftImage { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--cut)) 0 0) }
+#bar { left: var(--cut); top: 0; width: 2px; background: white; height: 100%; position: absolute; transform: translateX(-50%) }
+#bar::after { content: '↔'; display: grid; place-items: center; font: 600 24px/1 system-ui; width: 42px; height: 42px; position: absolute; top: 50%; transform: translate(-48%,-50%); background: white; color: #173746; border-radius: 50%; box-shadow: 0 2px 9px #10253655 }
+input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y }
+.settings { margin-bottom: 12px; font-variant-numeric: tabular-nums }
+.settings label { display: flex; gap: 12px; align-items: center }
+.settings label:last-child { flex-direction: row-reverse; text-align: right }
+.settings span { line-height: 1.4; font-size: 13px; color: #4a6069 }
+select { background: #fff }
+.row { margin: 12px 0 20px; font-size: 14px }
+aside { border-top: 1px solid #cfd6d2; padding-top: 15px; font-size: 15px }
+footer { margin-top: 18px; font-size: 12px; color: #546b74 }
+@media(max-width:800px) {
+  .heading { margin-top: 16px }
+  .settings label { display: block; max-width: 48% }
+  .settings span { display: block; margin-top: 4px; font-size: 12px }
+  button, select { padding: 8px; font-size: 13px }
+  .row { gap: 6px }
+  header a { font-size: 13px }
+  #bar::after { width: 32px; height: 32px; font-size: 19px }
+  p { font-size: 14px }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <span><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="#096457" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 11 16 4l14 7-14 7zM2 16l14 7 14-7M2 21l14 7 14-7"/></svg>Contour Press</span>
+  <a href="https://github.com/whosthatknocking/contour-press">GitHub ↗</a>
+</header>
+<div class="heading">
+  <div><h1>Golden Gate Bridge</h1><p>San Francisco · 4.5 km across · 216 mm print · 1:20,833 horizontal</p></div>
+  <nav aria-label="Camera">
+    <button data-view="low" aria-pressed="false">Low view</button>
+    <button data-view="ridge" aria-pressed="true">Headlands</button>
+    <button data-view="overview" aria-pressed="false">Overview</button>
+  </nav>
+</div>
+<div class="settings">
+  <label><select id="left" aria-label="Left terrain height"></select><span id="leftStats"></span></label>
+  <label><select id="right" aria-label="Right terrain height"></select><span id="rightStats"></span></label>
+</div>
+<div id="stage">
+  <img id="rightImage" src="terrain/ridge-1.88.webp" alt="Golden Gate Bridge with exaggerated hills">
+  <img id="leftImage" src="terrain/ridge-1.0.webp" alt="Golden Gate Bridge with natural terrain">
+  <div id="bar"></div>
+  <input id="split" type="range" min="0" max="100" step="0.5" value="50" aria-label="Percentage showing left terrain">
+</div>
+<noscript>Enable JavaScript for the comparison slider.</noscript>
+<div class="row">
+  <div class="controls">
+    <button data-cut="100" id="showLeft"></button>
+    <button data-cut="50">Compare</button>
+    <button data-cut="0" id="showRight"></button>
+  </div>
+  <p>Drag the divider across the hills or use the arrow keys.</p>
+</div>
+<aside>
+  <strong>Watch the ridgeline rise above the towers.</strong>
+  <p>At 1.0× the terrain has natural proportions. The Marin Headlands rise from 18.0 mm to 29.7 mm at 1.88×. The bridge stays fixed at 24.5 mm in all three views. Both heights include the base.</p>
+  <p>The <a href="https://github.com/whosthatknocking/contour-press/tree/main/examples/golden-gate">print kit</a> uses 1.88×. The other heights are previews for comparison.</p>
+</aside>
+<footer>Rendered from Contour Press models · <a href="https://github.com/whosthatknocking/contour-press/blob/main/examples/golden-gate/PRINT.md#sources-and-credits">Data credits</a> · © OpenStreetMap contributors and OpenMapTiles via OpenFreeMap · Microsoft · Mapzen · USGS</footer>
+</main>
+<script>
+const options = [
+  {factor:'1.0', name:'Natural', height:18.0},
+  {factor:'1.48', name:'Moderate', height:24.3},
+  {factor:'1.88', name:'Print kit', height:29.7}
+];
+const el = id => document.getElementById(id);
+const sides = ['left', 'right'];
+let view = 'ridge';
+for (const side of sides) {
+  for (const {factor, name} of options) el(side).add(new Option(factor + '× · ' + name, factor));
+}
+el('right').value = '1.88';
+function position(value) {
+  el('split').value = value;
+  el('stage').style.setProperty('--cut',value+'%');
+  el('bar').hidden = +value === 0 || +value === 100;
+}
+function update() {
+  for (const side of sides) {
+    const {factor,height} = options.find(item => item.factor === el(side).value);
+    const image = el(side+'Image');
+    image.src = 'terrain/' + view + '-' + factor + '.webp';
+    image.alt = 'Golden Gate Bridge at ' + factor + '× terrain height, ' + view + ' view';
+    el(side+'Stats').innerHTML = height.toFixed(1) + ' mm terrain<br>' + Math.max(24.5,height).toFixed(1) + ' mm assembled';
+    el(side === 'left' ? 'showLeft' : 'showRight').textContent = 'Show ' + factor + '×';
+    el(side).dataset.previous = factor;
+  }
+}
+for (const side of sides) {
+  el(side).onchange = () => {
+    const other = el(side === 'left' ? 'right' : 'left');
+    if (other.value === el(side).value) other.value = el(side).dataset.previous;
+    position(50);
+    update();
+  };
+}
+const cameras = document.querySelectorAll('[data-view]');
+for (const button of cameras) {
+  button.onclick = () => {
+    view = button.dataset.view;
+    for (const item of cameras) item.setAttribute('aria-pressed',String(button === item));
+    update();
+  };
+}
+el('split').oninput = e => position(e.target.value);
+for (const button of document.querySelectorAll('[data-cut]')) button.onclick = () => position(button.dataset.cut);
+update();
+</script>
+</body>
+</html>

@@ -42,3 +42,9 @@ settings.json
 !/examples/golden-gate/bridge.png
 !/examples/golden-gate/fit.png
 !/examples/golden-gate/golden-gate.zip
+
+# Public Golden Gate comparison served from docs/ by GitHub Pages.
+!/docs/golden-gate-viewer.zip
+!/docs/terrain/low-1.*.webp
+!/docs/terrain/ridge-1.*.webp
+!/docs/terrain/overview-1.*.webp

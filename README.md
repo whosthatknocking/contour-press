@@ -4,6 +4,25 @@ Turn real terrain, streets, and building footprints into a 3D-printable relief m
 
 ![Single-color relief of the Golden Gate Bridge, with San Francisco on the left and Marin on the right](examples/golden-gate/golden-gate.png)
 
+## Compare Golden Gate terrain heights
+
+[**Open the interactive comparison →**](https://whosthatknocking.github.io/contour-press/) · [Download the offline viewer](https://whosthatknocking.github.io/contour-press/golden-gate-viewer.zip)
+
+Drag the divider across the Marin Headlands. Choose any two terrain heights, then switch to **Low view** to see how the ridge compares with the bridge towers. The towers stay 24.5 mm tall in every model. The print kit uses **1.88×** terrain.
+
+<details>
+<summary>Compare all three heights here on GitHub</summary>
+
+| 1.0× · Natural | 1.48× · Moderate | 1.88× · Print kit |
+| --- | --- | --- |
+| ![Marin Headlands at natural scale](docs/terrain/ridge-1.0.webp) | ![Marin Headlands at 1.48 times natural height](docs/terrain/ridge-1.48.webp) | ![Marin Headlands at the print kit height](docs/terrain/ridge-1.88.webp) |
+| 18.0 mm terrain | 24.3 mm terrain | 29.7 mm terrain |
+| 24.5 mm assembled | 24.5 mm assembled | 29.7 mm assembled |
+
+Heights include the base. All three renders use the same 4.5 km crop, camera and lighting. To compare offline, extract the ZIP and open `index.html` in your browser.
+
+</details>
+
 ## Print the Golden Gate Bridge
 
 [**Download the STL kit**](examples/golden-gate/golden-gate.zip) · [**Assembly guide**](examples/golden-gate/PRINT.md) · [**Regenerate the model**](examples/golden-gate/README.md)

@@ -27,13 +27,13 @@ DECK = 10.65
 END = 53.5
 
 
-def base():
+def base(relief=1.88):
     opts = SimpleNamespace(
         center=(37.816461, -122.478184),
         point=(37.8077789, -122.4748556),
         angle=5.32,
         span=4500,
-        relief=1.88,
+        relief=relief,
         street=None,
         trails=True,
         buildings=None,

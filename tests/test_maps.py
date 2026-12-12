@@ -39,6 +39,18 @@ class TestMaps(unittest.TestCase):
                 if "://" not in target:
                     self.assertTrue((page.parent / target).exists(), (page, target))
 
+    def test_golden_gate_comparison(self):
+        site = ROOT / "docs"
+        views = {
+            f"terrain/{camera}-{factor}.webp"
+            for camera in ("low", "ridge", "overview")
+            for factor in ("1.0", "1.48", "1.88")
+        }
+        with ZipFile(site / "golden-gate-viewer.zip") as archive:
+            self.assertCountEqual(archive.namelist(), {"index.html"} | views)
+            for name in archive.namelist():
+                self.assertEqual(archive.read(name), (site / name).read_bytes())
+
     def test_public_print_kit(self):
         example = ROOT / "examples/golden-gate"
         # An explicit list prevents accidental inclusion of local inputs and metadata.

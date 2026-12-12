@@ -8,6 +8,12 @@ The map covers 4.5 km on each side. The bridge crosses the strait from the Presi
 
 The normal Contour Press pipeline generates the terrain, streets and rooftops. This example adds a custom bridge, sockets, ramps and raised lettering. The generator does not automatically reconstruct suspension bridges elsewhere.
 
+## Compare terrain heights
+
+[Open the interactive viewer](https://whosthatknocking.github.io/contour-press/) or extract [the offline ZIP](../../docs/golden-gate-viewer.zip) and open `index.html`. The 1.0×, 1.48× and 1.88× views share one bridge design. Only the 1.88× version is in the STL kit.
+
+To rebuild the public comparison after setup, run `python examples/golden-gate/comparison.py` from the repository root. It renders three camera angles per scale and updates the public images in `docs/terrain/` and the offline ZIP. Check the measured heights against the values in `docs/index.html` and the root README if the source data changes. GitHub Pages serves the `docs/` folder on `main`. Keep private builds outside that folder.
+
 ## How the bridge works
 
 ![Close view of the bridge and the two sockets at its towers](bridge.png)
