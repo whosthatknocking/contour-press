@@ -1,4 +1,4 @@
-# Tested with CPython 3.9 on Apple Silicon
+# Tested with CPython 3.11 on Apple Silicon
 numpy==2.0.2
 scipy==1.13.1
 pillow==11.3.0

@@ -23,8 +23,12 @@ Only source code, generic documentation and synthetic tests belong in Git. Keep 
 
 ## Development
 
-Install the [dependencies](requirements.txt) as described in the recipe. Run the offline [tests](tests/) from the repository root with `python -m unittest discover -s tests -v`. No private map files are required.
+Follow the [setup instructions](docs/recipe.md#1-set-up-once) to create a Python 3.11 environment and install the [dependencies](requirements.txt). Run the offline [tests](tests/) from the repository root with `python -m unittest discover -s tests -v`. No private map files are required.
 
 ## Data sources
 
 Street and shoreline data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via [OpenFreeMap](https://openfreemap.org/) and © [OpenMapTiles](https://openmaptiles.org/). The default terrain and building sources are [Mapzen](https://registry.opendata.aws/terrain-tiles/) and [Microsoft building footprints](https://github.com/microsoft/GlobalMLBuildingFootprints).
+
+## License
+
+Contour Press code and documentation are available under the [MIT License](LICENSE). Third-party software and map data retain their own licenses. When sharing a map, include the [credits for the data you used](docs/recipe.md#7-verify-and-archive).

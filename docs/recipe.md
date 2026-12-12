@@ -4,16 +4,20 @@ This recipe makes a 216 mm square relief for a 0.4 mm nozzle. It produces a full
 
 ## 1. Set up once
 
-Run commands from the repository root. The following commands were tested in a fresh environment with Python 3.9 on an Apple Silicon Mac. Package versions are recorded in [requirements.txt](../requirements.txt).
+Run commands from the repository root. The following commands were tested in a fresh environment with Python 3.11 and OpenSSL on an Apple Silicon Mac. Package versions are recorded in [requirements.txt](../requirements.txt).
 
 ```bash
-python3 -m venv .venv
+python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python tools/map.py --help
 ```
 
+If you use `uv`, you can replace the first command with `uv venv --python 3.11 --seed .venv`. On macOS, an older system Python linked to LibreSSL can trigger a warning from urllib3. Use the project environment for all commands below.
+
 The preview needs internet access and enough memory for several large terrain arrays. Downloads are reused in `build/cache/`. Test and full exports work from the local preview mesh. Each preview requires a new name so that a later design cannot silently replace an earlier one.
+
+On some Macs, Mitsuba reports `LLVM API initialization failed` at startup. This project uses the `scalar_rgb` renderer. In the tested setup the preview still rendered successfully. Check the output images before exporting.
 
 ## 2. Verify a roof point
 

@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import shapely as sp
@@ -17,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from lidar import prepare
 from map import check, export
+from render import render
 from sample import crop
 from solid import triangulate
 from terrain import layout
@@ -34,6 +36,17 @@ class TestMaps(unittest.TestCase):
                 target = target.split("#", 1)[0]
                 if "://" not in target:
                     self.assertTrue((page.parent / target).exists(), (page, target))
+
+    def test_failed_render_removes_only_its_own_mesh(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            existing = folder / "render.ply"
+            existing.write_bytes(b"existing file")
+            with patch("render._render", side_effect=RuntimeError("render failed")):
+                with self.assertRaisesRegex(RuntimeError, "render failed"):
+                    render(trimesh.creation.box(), folder)
+            self.assertEqual(list(folder.iterdir()), [existing])
+            self.assertEqual(existing.read_bytes(), b"existing file")
 
     def test_inland_map(self):
         # Exercise roads, four roof styles, and a synthetic slope.

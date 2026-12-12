@@ -16,6 +16,9 @@ __pycache__/
 *.stl
 *.3mf
 *.obj
+*.ply
+*.pkl
+*.pickle
 *.glb
 *.png
 *.jpg

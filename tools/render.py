@@ -1,9 +1,18 @@
 """Render the actual mesh with an orthographic camera and one matte material."""
 
-import numpy as np
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 
 def render(mesh, folder, roof=None, sample=False):
+    # Keep the intermediate mesh private and clean it up even if rendering fails.
+    with TemporaryDirectory(dir=folder) as scratch:
+        path = Path(scratch) / "render.ply"
+        mesh.export(path)
+        _render(mesh, folder, roof, sample, path)
+
+
+def _render(mesh, folder, roof, sample, path):
     import mitsuba as mi
 
     mi.set_variant("scalar_rgb")
@@ -22,8 +31,6 @@ def render(mesh, folder, roof=None, sample=False):
         target = roof.tolist()
         cam = (roof + [-310, -325, 298]).tolist()
         zoom = 14
-    path = folder / "render.ply"
-    mesh.export(path)
 
     def rgb(v):
         return {"type": "rgb", "value": v}
@@ -73,4 +80,3 @@ def render(mesh, folder, roof=None, sample=False):
     image = mi.render(scene, spp=spp)
     name = "test" if sample else ("detail" if roof is not None else "preview")
     mi.util.write_bitmap(str(folder / (name + ".png")), image, write_async=False)
-    path.unlink()
