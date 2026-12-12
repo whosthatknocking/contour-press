@@ -3,3 +3,5 @@
 *.png binary
 *.py text eol=lf
 *.md text eol=lf
+*.glb binary
+docs/preview.min.js binary linguist-generated=true

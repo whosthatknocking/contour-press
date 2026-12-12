@@ -16,12 +16,11 @@ from sample import crop
 from solid import triangulate
 from sources import load
 from terrain import layout
+from bridge_parts import THICK, X, Y, assembled_parts
 
 OUT = Path("build/golden-gate")
 # Local axes follow the mapped roadway. Coordinates below are in model mm.
-X, Y = 108.0, 125.76
 HALF = 1280 * 216 / 4500 / 2
-THICK = 1.88
 FOOT = 4.2
 DECK = 10.65
 END = 53.5
@@ -168,13 +167,7 @@ def bridge():
 
 
 def assembled(land, half):
-    pieces = [land]
-    for side in (-1, 1):
-        part = half.copy()
-        s, z, d = part.vertices.T.copy()
-        part.vertices = np.column_stack([X + side * (d - THICK), Y + side * s, z])
-        pieces.append(part)
-    return trimesh.util.concatenate(pieces)
+    return trimesh.util.concatenate([part for _, part in assembled_parts(land, half)])
 
 
 def miniature(land, half):

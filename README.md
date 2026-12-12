@@ -4,11 +4,15 @@ Turn real terrain, streets, and building footprints into a 3D-printable relief m
 
 ![Single-color relief of the Golden Gate Bridge, with San Francisco on the left and Marin on the right](examples/golden-gate/golden-gate.png)
 
-## Compare Golden Gate terrain heights
+## Explore the Golden Gate Bridge
 
-[**Open the interactive comparison →**](https://whosthatknocking.github.io/contour-press/) · [Download the offline viewer](https://whosthatknocking.github.io/contour-press/golden-gate-viewer.zip)
+[**Open 3D Preview →**](https://whosthatknocking.github.io/contour-press/) · [Compare terrain heights](https://whosthatknocking.github.io/contour-press/#compare) · [Download the offline viewer](https://whosthatknocking.github.io/contour-press/golden-gate-viewer.zip)
 
-Drag the divider across the Marin Headlands. Choose any two terrain heights, then switch to **Low view** to see how the ridge compares with the bridge towers. The towers stay 24.5 mm tall in every model. The print kit uses **1.88×** terrain.
+Rotate the assembled **1.88×** model by dragging, zoom with the scroll wheel, and pan by dragging with the right mouse button. On a touchscreen, drag to rotate, pinch to zoom, and move two fingers together to pan. **Reset view** brings the whole map back into frame. The preview simplifies the terrain for speed and keeps both bridge frames at full detail.
+
+For offline use, extract the ZIP and open `index.html` in a WebGL 2 browser.
+
+In **Terrain Comparison**, drag the divider across the Marin Headlands. Choose any two terrain heights, then switch to **Low view** to see how the ridge compares with the bridge towers. The towers stay 24.5 mm tall in every model.
 
 <details>
 <summary>Compare all three heights here on GitHub</summary>
@@ -19,7 +23,7 @@ Drag the divider across the Marin Headlands. Choose any two terrain heights, the
 | 18.0 mm terrain | 24.3 mm terrain | 29.7 mm terrain |
 | 24.5 mm assembled | 24.5 mm assembled | 29.7 mm assembled |
 
-Heights include the base. All three renders use the same 4.5 km crop, camera and lighting. To compare offline, extract the ZIP and open `index.html` in your browser.
+Heights include the base. All three renders use the same 4.5 km crop, camera and lighting.
 
 </details>
 

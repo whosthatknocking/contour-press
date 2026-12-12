@@ -48,3 +48,7 @@ settings.json
 !/docs/terrain/low-1.*.webp
 !/docs/terrain/ridge-1.*.webp
 !/docs/terrain/overview-1.*.webp
+
+# Only the display mesh for the public print kit.
+!/docs/golden-gate.glb
+node_modules/

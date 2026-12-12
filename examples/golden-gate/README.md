@@ -8,11 +8,11 @@ The map covers 4.5 km on each side. The bridge crosses the strait from the Presi
 
 The normal Contour Press pipeline generates the terrain, streets and rooftops. This example adds a custom bridge, sockets, ramps and raised lettering. The generator does not automatically reconstruct suspension bridges elsewhere.
 
-## Compare terrain heights
+## Explore the assembled model
 
-[Open the interactive viewer](https://whosthatknocking.github.io/contour-press/) or extract [the offline ZIP](../../docs/golden-gate-viewer.zip) and open `index.html`. The 1.0×, 1.48× and 1.88× views share one bridge design. Only the 1.88× version is in the STL kit.
+[Open 3D Preview](https://whosthatknocking.github.io/contour-press/) or [compare terrain heights](https://whosthatknocking.github.io/contour-press/#compare). For offline use, extract [the offline ZIP](../../docs/golden-gate-viewer.zip) and open `index.html`. The 1.0×, 1.48× and 1.88× views share one bridge design. Only the 1.88× version is in the STL kit.
 
-To rebuild the public comparison after setup, run `python examples/golden-gate/comparison.py` from the repository root. It renders three camera angles per scale and updates the public images in `docs/terrain/` and the offline ZIP. Check the measured heights against the values in `docs/index.html` and the root README if the source data changes. GitHub Pages serves the `docs/` folder on `main`. Keep private builds outside that folder.
+Drag to rotate, scroll to zoom and right-drag to pan. On touchscreens, pinch to zoom and drag with two fingers to pan. With the model focused, use the arrow keys to rotate, Shift + arrows to pan, + / − to zoom and Home to reset. The 3D view requires WebGL 2. The comparison works independently.
 
 ## How the bridge works
 
@@ -42,3 +42,20 @@ python examples/golden-gate/generate.py export
 ```
 
 All three STLs are written to `build/golden-gate/`. The [generator](generate.py) aligns the bridge with the roadway by rotating north 5.32° clockwise from the model's positive Y axis. The terrain has 1.88× vertical exaggeration. [Studio views](studio.py) position the separate parts for display. Live data can change, so use the archived kit for the exact geometry shown here.
+
+## Rebuild the web viewer
+
+Use the Python setup above with `manifold3d` and a local Node.js installation with npm. From the repository root, run the following commands.
+
+```bash
+python examples/golden-gate/viewer/model.py
+(cd examples/golden-gate/viewer && npm ci && npm run build)
+python examples/golden-gate/viewer/package.py
+python -m http.server 8000 --bind 127.0.0.1 --directory docs
+```
+
+Open [the local page](http://127.0.0.1:8000/). The model script reads the published STL kit, simplifies the base with a 0.08 mm tolerance, and assembles two full-detail bridge frames. The GLB uses metres with Y up. Use the original STLs for printing.
+
+The build bundles Three.js and its license into `docs/preview.min.js`. After any HTML, JavaScript bundle, model or comparison image change, rerun `package.py` to include the current assets in the offline ZIP. It embeds the GLB in the script so an extracted viewer can open without a local server.
+
+To rebuild the public comparison after setup, run `python examples/golden-gate/comparison.py` from the repository root. It renders three camera angles per scale and updates the public images in `docs/terrain/` and the offline ZIP. Check the measured heights against the values in `docs/index.html` and the root README if the source data changes. GitHub Pages serves the `docs/` folder on `main`. Keep private builds outside that folder.

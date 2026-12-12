@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Golden Gate Bridge · Compare terrain heights · Contour Press</title>
-<meta name="description" content="Slide between three relief maps of the Golden Gate Bridge to see how vertical exaggeration changes a 216 mm print.">
+<title>Golden Gate Bridge · 3D preview and terrain comparison · Contour Press</title>
+<meta name="description" content="Explore the assembled Golden Gate Bridge print in 3D and compare three terrain heights on the same 216 mm map.">
 <style>
 * { box-sizing: border-box }
 body { margin: 0; background: #f7f6f1; color: #152f3a; font: 16px/1.5 system-ui, sans-serif }
@@ -37,8 +37,37 @@ select { background: #fff }
 .row { margin: 12px 0 20px; font-size: 14px }
 aside { border-top: 1px solid #cfd6d2; padding-top: 15px; font-size: 15px }
 footer { margin-top: 18px; font-size: 12px; color: #546b74 }
+[hidden] { display: none !important }
+.modes { background: #e5eae6; border-radius: 10px; padding: 4px; gap: 0 }
+.modes a { font-weight: 600; font-size: 14px; text-decoration: none; color: #31505a; padding: 9px 14px; border-radius: 7px }
+.modes a[aria-current] { background: #173746; color: white }
+.modes a:focus-visible, canvas:focus-visible { outline: 3px solid #e6863f; outline-offset: -3px }
+#comparison nav { margin-bottom: 12px }
+#viewport { position: relative; border-radius: 12px; overflow: hidden; background: radial-gradient(ellipse at 45% 40%, #395367, #152b3d) }
+canvas { display: block; width: 100%; aspect-ratio: 1.72; cursor: grab; touch-action: none }
+canvas:active { cursor: grabbing }
+@media(min-width:801px) {
+  canvas { max-height: max(420px, 100svh - 275px) }
+}
+#status, .badge { position: absolute; top: 14px; left: 14px; right: 14px; width: fit-content; border-radius: 6px; padding: 6px 10px; background: #122737e6; color: white; font-size: 13px; pointer-events: none }
+#status { margin: auto; top: 45%; text-align: center }
+#toolbar { display: flex; gap: 5px }
+#toolbar button { background: white; min-width: 44px; height: 44px }
+#closer, #farther { font-size: 21px; line-height: 1 }
+#reset { margin-left: 4px }
+.touch, .keyboard { display: none }
+#viewport:has(canvas:focus-visible) + .row .keyboard { display: block }
+.touchscreen .touch { display: inline }
+.touchscreen .mouse { display: none }
 @media(max-width:800px) {
+  .modes { width: 100% }
+  .modes a { flex: auto; text-align: center; padding: 9px 5px; font-size: 13px }
+  canvas { aspect-ratio: 1.35 }
+  #tips { font-size: 13px }
+  #previewPanel .row { justify-content: center; gap: 10px; text-align: center }
+  .badge { top: 8px; left: 8px; font-size: 12px }
   .heading { margin-top: 16px }
+  select { max-width: 100% }
   .settings label { display: block; max-width: 48% }
   .settings span { display: block; margin-top: 4px; font-size: 12px }
   button, select { padding: 8px; font-size: 13px }
@@ -56,24 +85,48 @@ footer { margin-top: 18px; font-size: 12px; color: #546b74 }
   <a href="https://github.com/whosthatknocking/contour-press">GitHub ↗</a>
 </header>
 <div class="heading">
-  <div><h1>Golden Gate Bridge</h1><p>San Francisco · 4.5 km across · 216 mm print · 1:20,833 horizontal</p></div>
+  <div><h1>Golden Gate Bridge</h1><p>San Francisco · 4.5 km across · 216 mm print · <span style="white-space:nowrap">1:20,833 horizontal</span></p></div>
+  <nav class="modes" aria-label="Model views">
+    <a href="#preview" id="previewLink" aria-controls="previewPanel">3D Preview</a>
+    <a href="#compare" id="compareLink" aria-controls="comparison">Terrain Comparison</a>
+  </nav>
+</div>
+<noscript>Enable JavaScript to explore the 3D model and terrain comparison.</noscript>
+<section id="previewPanel" aria-labelledby="previewLink" hidden>
+  <div id="viewport">
+    <canvas id="model" tabindex="0" aria-label="Assembled Golden Gate Bridge relief map" aria-describedby="tips keys"></canvas>
+    <img id="poster" alt="Golden Gate Bridge print viewed from above" hidden>
+    <span class="badge">1.88× terrain</span>
+    <div id="status" role="status">Loading 3D model…</div>
+  </div>
+  <div class="row" id="help" hidden>
+    <div>
+      <p id="tips"><span class="mouse">Drag to rotate · Scroll to zoom · Right-drag to pan</span><span class="touch">Drag to rotate · Pinch to zoom · Two fingers to pan</span></p>
+      <p class="keyboard" id="keys">Arrow keys rotate · Shift + arrows pan · + / − zoom · Home resets</p>
+    </div>
+    <div id="toolbar">
+      <button id="farther" aria-label="Zoom out">−</button>
+      <button id="closer" aria-label="Zoom in">+</button>
+      <button id="reset">Reset view</button>
+    </div>
+  </div>
+</section>
+<section id="comparison" aria-labelledby="compareLink" hidden>
   <nav aria-label="Camera">
     <button data-view="low" aria-pressed="false">Low view</button>
     <button data-view="ridge" aria-pressed="true">Headlands</button>
     <button data-view="overview" aria-pressed="false">Overview</button>
   </nav>
-</div>
 <div class="settings">
   <label><select id="left" aria-label="Left terrain height"></select><span id="leftStats"></span></label>
   <label><select id="right" aria-label="Right terrain height"></select><span id="rightStats"></span></label>
 </div>
 <div id="stage">
-  <img id="rightImage" src="terrain/ridge-1.88.webp" alt="Golden Gate Bridge with exaggerated hills">
-  <img id="leftImage" src="terrain/ridge-1.0.webp" alt="Golden Gate Bridge with natural terrain">
+  <img id="rightImage" alt="Golden Gate Bridge with exaggerated hills">
+  <img id="leftImage" alt="Golden Gate Bridge with natural terrain">
   <div id="bar"></div>
   <input id="split" type="range" min="0" max="100" step="0.5" value="50" aria-label="Percentage showing left terrain">
 </div>
-<noscript>Enable JavaScript for the comparison slider.</noscript>
 <div class="row">
   <div class="controls">
     <button data-cut="100" id="showLeft"></button>
@@ -82,10 +135,12 @@ footer { margin-top: 18px; font-size: 12px; color: #546b74 }
   </div>
   <p>Drag the divider across the hills or use the arrow keys.</p>
 </div>
+</section>
 <aside>
   <strong>Watch the ridgeline rise above the towers.</strong>
   <p>At 1.0× the terrain has natural proportions. The Marin Headlands rise from 18.0 mm to 29.7 mm at 1.88×. The bridge stays fixed at 24.5 mm in all three views. Both heights include the base.</p>
-  <p>The <a href="https://github.com/whosthatknocking/contour-press/tree/main/examples/golden-gate">print kit</a> uses 1.88×. The other heights are previews for comparison.</p>
+  <p>The 3D preview uses the 1.88× print kit with simplified terrain for faster viewing.</p>
+  <p><a href="https://github.com/whosthatknocking/contour-press/raw/refs/heads/main/examples/golden-gate/golden-gate.zip">Download STL kit</a> · <a href="https://github.com/whosthatknocking/contour-press/blob/main/examples/golden-gate/PRINT.md">Assembly guide</a></p>
 </aside>
 <footer>Rendered from Contour Press models · <a href="https://github.com/whosthatknocking/contour-press/blob/main/examples/golden-gate/PRINT.md#sources-and-credits">Data credits</a> · © OpenStreetMap contributors and OpenMapTiles via OpenFreeMap · Microsoft · Mapzen · USGS</footer>
 </main>
@@ -136,7 +191,47 @@ for (const button of cameras) {
 }
 el('split').oninput = e => position(e.target.value);
 for (const button of document.querySelectorAll('[data-cut]')) button.onclick = () => position(button.dataset.cut);
-update();
+if (navigator.maxTouchPoints > 0) el('tips').classList.add('touchscreen');
+let started = false;
+function fallback() {
+  el('help').hidden = true;
+  el('model').hidden = true;
+  el('poster').src = 'terrain/overview-1.88.webp';
+  el('poster').hidden = false;
+  el('status').textContent = '3D unavailable. Reload in a WebGL 2 browser or open Terrain Comparison.';
+  el('status').hidden = false;
+}
+function loadPreview() {
+  const script = document.createElement('script');
+  script.src = 'preview.min.js';
+  script.onerror = fallback;
+  script.onload = async () => {
+    try {
+      await window.startPreview(el('model'), fallback);
+      if (el('model').hidden) return;
+      el('status').hidden = true;
+      el('help').hidden = false;
+    } catch (error) {
+      console.warn('Could not open 3D preview', error);
+      fallback();
+    }
+  };
+  document.head.append(script);
+}
+function showMode() {
+  const compare = location.hash === '#compare';
+  el('comparison').hidden = !compare;
+  el('previewPanel').hidden = compare;
+  el(compare ? 'previewLink' : 'compareLink').removeAttribute('aria-current');
+  el(compare ? 'compareLink' : 'previewLink').setAttribute('aria-current','page');
+  if (compare) update();
+  else if (!started) {
+    started = true;
+    loadPreview();
+  }
+}
+window.addEventListener('hashchange', showMode);
+showMode();
 </script>
 </body>
 </html>

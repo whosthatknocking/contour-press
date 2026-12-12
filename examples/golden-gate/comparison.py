@@ -2,15 +2,13 @@
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from zipfile import ZIP_DEFLATED, ZipFile
 
 from PIL import Image
 
 from generate import assembled, base, bridge, check
 from studio import picture
+from viewer.package import FACTORS, SITE, package_viewer
 
-SITE = Path("docs")
-FACTORS = (1.0, 1.48, 1.88)
 VIEWS = {
     # Same target, eye displacement, framing and height for every relief.
     "low": ([108, 108, 9], [705, 71, 197], 133, 572),
@@ -23,15 +21,13 @@ def publish(folder):
     """Only publish the named public renders, never local settings or meshes."""
     images = SITE / "terrain"
     images.mkdir(exist_ok=True)
-    with ZipFile(SITE / "golden-gate-viewer.zip", "w", ZIP_DEFLATED) as archive:
-        archive.write(SITE / "index.html", "index.html")
-        for factor in FACTORS:
-            for view in VIEWS:
-                name = f"{view}-{factor}"
-                path = images / f"{name}.webp"
-                with Image.open(folder / f"{name}.png") as frame:
-                    frame.save(path, quality=92, method=6)
-                archive.write(path, path.relative_to(SITE))
+    for factor in FACTORS:
+        for view in VIEWS:
+            name = f"{view}-{factor}"
+            path = images / f"{name}.webp"
+            with Image.open(folder / f"{name}.png") as frame:
+                frame.save(path, quality=92, method=6)
+    package_viewer()
 
 
 def main():

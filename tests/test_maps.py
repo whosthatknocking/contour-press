@@ -1,5 +1,6 @@
 """Local checks only. Run from the repository root with python -m unittest discover -s tests."""
 
+from base64 import b64encode
 import sys
 from types import SimpleNamespace
 from collections import defaultdict
@@ -47,9 +48,41 @@ class TestMaps(unittest.TestCase):
             for factor in ("1.0", "1.48", "1.88")
         }
         with ZipFile(site / "golden-gate-viewer.zip") as archive:
-            self.assertCountEqual(archive.namelist(), {"index.html"} | views)
-            for name in archive.namelist():
+            self.assertCountEqual(
+                archive.namelist(), {"index.html", "preview.min.js"} | views
+            )
+            for name in {"index.html"} | views:
                 self.assertEqual(archive.read(name), (site / name).read_bytes())
+            script = (site / "preview.min.js").read_bytes()
+            model = b64encode((site / "golden-gate.glb").read_bytes())
+            self.assertEqual(
+                archive.read("preview.min.js"),
+                script + b'\n;window.previewBytes="' + model + b'";\n',
+            )
+
+    def test_golden_gate_preview(self):
+        path = ROOT / "docs/golden-gate.glb"
+        self.assertLess(path.stat().st_size, 3_000_000)
+        scene = trimesh.load_scene(path)
+        self.assertCountEqual(scene.geometry, ["Terrain", "Pacific", "Bay"])
+        for name, part in scene.geometry.items():
+            self.assertTrue(part.is_volume, name)
+            self.assertEqual(part.body_count, 1, name)
+            self.assertGreater(part.area_faces.min(), 0, name)
+        np.testing.assert_allclose(
+            scene.geometry["Terrain"].extents * 1000, [216, 29.7, 216], atol=0.1
+        )
+        # Compare both assembled frames against the full-resolution printed part.
+        with ZipFile(ROOT / "examples/golden-gate/golden-gate.zip") as kit:
+            with kit.open("bridge-half.stl") as stream:
+                half = trimesh.load(stream, file_type="stl")
+        for side, name in [(-1, "Pacific"), (1, "Bay")]:
+            frame = scene.geometry[name]
+            self.assertEqual(len(frame.faces), len(half.faces))
+            x, y, z = frame.vertices.T * 1000
+            local = np.column_stack([side * (x - 17.76), y, side * z + 1.88])
+            distance, _ = cKDTree(half.vertices).query(local)
+            self.assertLess(distance.max(), 0.001)
 
     def test_public_print_kit(self):
         example = ROOT / "examples/golden-gate"
