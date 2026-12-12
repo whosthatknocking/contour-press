@@ -1,0 +1,113 @@
+"""Local checks only. Run from the repository root with python -m unittest discover -s tests."""
+
+import sys
+from types import SimpleNamespace
+from collections import defaultdict
+import re
+from pathlib import Path
+import tempfile
+import unittest
+
+import numpy as np
+import shapely as sp
+from scipy.spatial import cKDTree
+import trimesh
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from lidar import prepare
+from map import check, export
+from sample import crop
+from solid import triangulate
+from terrain import layout
+from sources import quadkey, tile
+
+
+class TestMaps(unittest.TestCase):
+    def test_document_links(self):
+        pages = [
+            ROOT / "README.md",
+            *ROOT.glob("docs/**/*.md"),
+        ]
+        for page in pages:
+            for target in re.findall(r"\]\(([^)]+)\)", page.read_text()):
+                target = target.split("#", 1)[0]
+                if "://" not in target:
+                    self.assertTrue((page.parent / target).exists(), (page, target))
+
+    def test_inland_map(self):
+        # Exercise roads, four roof styles, and a synthetic slope.
+        data = defaultdict(list)
+        home = sp.box(-6, -8, 6, 8)
+        pair = sp.box(36, 25, 50, 38)
+        data["buildings"] = [
+            (home, 5),
+            (pair, 5),
+            (sp.box(-66, -8, -47, 10), 4),
+            (sp.box(90, 40, 144, 64), 8),
+        ]
+        data["transportation"] = [
+            (sp.LineString([(-900, -28), (900, -28)]), {"class": "minor"})
+        ]
+        opts = SimpleNamespace(angle=12, span=1350, street=None, relief=1, trails=False)
+        surface = layout(
+            opts, data, home, lambda x, y: 5 + 0.04 * x, {pair: ("hip", False, 0.32)}
+        )
+        mesh, roof = triangulate(*surface)
+        check(mesh, 216)
+        self.assertEqual(len(surface[2]), 4)
+        self.assertTrue(np.allclose(roof[:2], 108))
+        sample, shift = crop(mesh, roof)
+        check(sample, 26)
+        self.assertAlmostEqual(shift[2] / 0.12, round(shift[2] / 0.12))
+
+        # Cropping must leave the original interior vertices at full scale.
+        local = mesh.vertices - shift
+        inside = (local[:, 2] > 0) & np.all(
+            (local[:, :2] > 0) & (local[:, :2] < 26), axis=1
+        )
+        self.assertTrue(inside.any())
+        distances, _ = cKDTree(sample.vertices).query(local[inside])
+        self.assertLess(distances.max(), 1e-5)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for model, width in [(mesh, 216), (sample, 26)]:
+                path = Path(tmp) / f"model-{width}.stl"
+                export(model, path, width)
+                np.testing.assert_allclose(
+                    trimesh.load(path).extents, model.extents, atol=1e-5
+                )
+
+    def test_tile_origin(self):
+        np.testing.assert_allclose(tile(0, 0), [8192, 8192])
+
+    def test_quadkey(self):
+        for x, y, expected in [
+            (0, 0, "000000000"),
+            (8192, 0, "100000000"),
+            (0, 8192, "200000000"),
+            (16383, 16383, "333333333"),
+            (32, 31, "000000001"),
+        ]:
+            self.assertEqual(quadkey(x, y), expected)
+
+    def test_synthetic_lidar(self):
+        x, y = np.mgrid[-4:4:0.5, -8:8:0.5]
+        roof = np.column_stack(
+            [x.ravel(), y.ravel(), 6 - 0.35 * abs(x.ravel()), np.full(x.size, 6)]
+        )
+        x, y = np.mgrid[-400:400:5, -400:400:5]
+        ground = np.column_stack(
+            [x.ravel(), y.ravel(), np.zeros(x.size), np.full(x.size, 2)]
+        )
+        building = sp.box(-4, -8, 4, 8)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "example.npy"
+            np.save(path, np.vstack([ground, roof]))
+            elevation, profiles = prepare(path, 500, [(building, 5)])
+            self.assertEqual(profiles[building][0], "gable")
+            self.assertAlmostEqual(profiles[building][2], 0.35, places=2)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,76 @@
+"""Render the actual mesh with an orthographic camera and one matte material."""
+
+import numpy as np
+
+
+def render(mesh, folder, roof=None, sample=False):
+    import mitsuba as mi
+
+    mi.set_variant("scalar_rgb")
+    T = mi.ScalarTransform4f
+    w, spp = (1100, 16) if sample or roof is not None else (1550, 25)
+    h = int(w * 0.78)
+    target = [108, 108, 7]
+    up = [0, 0, 1]
+    zoom = 158
+    cam = [-212, -530, 705]
+    if sample:
+        target = mesh.bounds.mean(0).tolist()
+        cam = [-300, -532, 775]
+        zoom = mesh.extents[0] * 0.90 + max(0, mesh.extents[2] - 14) * 0.65
+    elif roof is not None:
+        target = roof.tolist()
+        cam = (roof + [-310, -325, 298]).tolist()
+        zoom = 14
+    path = folder / "render.ply"
+    mesh.export(path)
+
+    def rgb(v):
+        return {"type": "rgb", "value": v}
+
+    def mat(v):
+        return {"type": "diffuse", "reflectance": rgb(v)}
+
+    scene = mi.load_dict(
+        {
+            "type": "scene",
+            "integrator": {"type": "direct", "hide_emitters": True},
+            "sensor": {
+                "type": "orthographic",
+                "to_world": T().look_at(origin=cam, target=target, up=up)
+                @ T().scale([zoom, zoom, 1]),
+                "film": {
+                    "type": "hdrfilm",
+                    "width": w,
+                    "height": h,
+                    "rfilter": {"type": "gaussian", "stddev": 0.57},
+                },
+                "sampler": {"type": "multijitter", "sample_count": spp},
+            },
+            "map": {
+                "type": "ply",
+                "filename": str(path),
+                "bsdf": mat([0.812, 0.788, 0.74]),
+                "face_normals": True,
+            },
+            "floor": {
+                "type": "rectangle",
+                "to_world": T().translate([108, 108, -0.015]) @ T().scale(1600),
+                "bsdf": mat([0.104, 0.126, 0.146]),
+            },
+            "key": {
+                "type": "rectangle",
+                "to_world": T().look_at(
+                    origin=[-423, 238, 500], target=[108, 108, 0], up=[0, 0, 1]
+                )
+                @ T().scale([152, 115, 1]),
+                "emitter": {"type": "area", "radiance": rgb([15.5, 15.3, 15.1])},
+            },
+            "fill": {"type": "constant", "radiance": rgb([0.245, 0.264, 0.302])},
+        }
+    )
+
+    image = mi.render(scene, spp=spp)
+    name = "test" if sample else ("detail" if roof is not None else "preview")
+    mi.util.write_bitmap(str(folder / (name + ".png")), image, write_async=False)
+    path.unlink()

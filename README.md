@@ -1,0 +1,28 @@
+# City Map
+
+Turn an address and its surrounding landscape into a single-color, printable relief. The idea is to recognize a place at two scales. From across a room you can follow a coastline or a ridge. Up close you can trace the streets, pick out pitched roofs and find one house marked by a chimney.
+
+[**Follow the recipe**](docs/recipe.md) · [**Copy the generation prompt**](docs/prompt.md)
+
+## From a roof point to a print
+
+1. Verify a point inside the intended building. A street address can resolve to the curb.
+2. Compare a neighborhood crop with a wider landscape. At a fixed print size, a smaller area gives each roof more room. Check the oblique preview and close-up before exporting.
+3. Print a **26 mm square sample** cut from the chosen mesh. It preserves street widths, roof slopes and chimney size at the final scale.
+4. Export the **216 × 216 mm STL** from the same geometry. The [print settings](docs/recipe.md#4-print-the-small-test-first) target a Bambu Lab P1S with a 0.4 mm nozzle and one color of PLA.
+
+The [generator](tools/map.py) combines terrain, streets and building footprints. Roof shapes are inferred unless local lidar supports a fit. The chimney is a symbolic marker.
+
+## Keep locations private
+
+Only source code, generic documentation and synthetic tests belong in Git. Keep inputs in `private/`, generated previews and meshes in `build/`, print archives in `maps/` and scratch files in `work/`. Git ignores these directories.
+
+**The chimney can identify a building even without an address.** Street patterns, terrain, project metadata and screenshots can also disclose a location. Review files before sharing them. The [recipe](docs/recipe.md) explains which requests go to external data providers.
+
+## Development
+
+Install the [dependencies](requirements.txt) as described in the recipe. Run the offline [tests](tests/) from the repository root with `python -m unittest discover -s tests -v`. No private map files are required.
+
+## Data sources
+
+Street and shoreline data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via [OpenFreeMap](https://openfreemap.org/) and © [OpenMapTiles](https://openmaptiles.org/). The default terrain and building sources are [Mapzen](https://registry.opendata.aws/terrain-tiles/) and [Microsoft building footprints](https://github.com/microsoft/GlobalMLBuildingFootprints).

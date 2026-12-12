@@ -1,0 +1,34 @@
+# Private inputs, local virtual environments and regenerable work
+/private/
+/build/
+/work/
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+*.gcode
+*.gcode.3mf
+*.3mf.tmp
+*.log
+
+# Even unlabeled models and previews can identify the marked building.
+/maps/
+*.stl
+*.3mf
+*.obj
+*.glb
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.npy
+*.npz
+*.geojson
+*.las
+*.laz
+*.pbf
+*.tif
+*.tiff
+settings.json
+.env
+.env.*
