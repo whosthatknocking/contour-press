@@ -2,11 +2,21 @@
 
 Turn real terrain, streets, and building footprints into a 3D-printable relief map. Mark a favorite building with a tiny chimney, preview the model, and export a test piece or the full map as an STL.
 
-Contour Press is a Python tool designed for single-color printing. From across the room you can follow a coastline or a ridge. Up close you can trace the streets and pick out individual rooftops.
+![Single-color relief of the Golden Gate Bridge, with San Francisco on the left and Marin on the right](examples/golden-gate/golden-gate.png)
+
+## Print the Golden Gate Bridge
+
+[**Download the STL kit**](examples/golden-gate/golden-gate.zip) · [**Assembly guide**](examples/golden-gate/PRINT.md) · [**Regenerate the model**](examples/golden-gate/README.md)
+
+The 216 mm square takes in 4.5 km of shoreline, from the Presidio to the Marin Headlands. Two matching bridge halves print flat and slot into the map. Start with the included **26 mm tower test** to check the fit in about 20 minutes on a P1S with a 0.4 mm nozzle.
+
+![Close-up of the modeled suspension cables, open hangers and deck across the strait](examples/golden-gate/bridge.png)
+
+The images are renders of the assembled parts. [Print estimates and data credits](examples/golden-gate/PRINT.md) are included in the kit. The bridge and lettering were designed for this example.
+
+## Make your own map
 
 [**Follow the recipe**](docs/recipe.md) · [**Copy the generation prompt**](docs/prompt.md)
-
-## From a roof point to a print
 
 1. Verify a point inside the intended building. A street address can resolve to the curb.
 2. Compare a neighborhood crop with a wider landscape. At a fixed print size, a smaller area gives each roof more room. Check the oblique preview and close-up before exporting.
@@ -17,7 +27,7 @@ The [generator](tools/map.py) combines terrain, streets and building footprints.
 
 ## Keep locations private
 
-Only source code, generic documentation and synthetic tests belong in Git. Keep inputs in `private/`, generated previews and meshes in `build/`, print archives in `maps/` and scratch files in `work/`. Git ignores these directories.
+The Golden Gate example is a reviewed public landmark. Keep personal locations and generated maps out of Git. Keep inputs in `private/`, generated previews and meshes in `build/`, print archives in `maps/` and scratch files in `work/`. Git ignores these directories.
 
 **The chimney can identify a building even without an address.** Street patterns, terrain, project metadata and screenshots can also disclose a location. Review files before sharing them. The [recipe](docs/recipe.md) explains which requests go to external data providers.
 

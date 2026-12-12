@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 import tempfile
 import unittest
+from zipfile import ZipFile
 from unittest.mock import patch
 
 import numpy as np
@@ -30,12 +31,35 @@ class TestMaps(unittest.TestCase):
         pages = [
             ROOT / "README.md",
             *ROOT.glob("docs/**/*.md"),
+            *ROOT.glob("examples/**/*.md"),
         ]
         for page in pages:
             for target in re.findall(r"\]\(([^)]+)\)", page.read_text()):
                 target = target.split("#", 1)[0]
                 if "://" not in target:
                     self.assertTrue((page.parent / target).exists(), (page, target))
+
+    def test_public_print_kit(self):
+        example = ROOT / "examples/golden-gate"
+        # An explicit list prevents accidental inclusion of local inputs and metadata.
+        docs = {"PRINT.md", "golden-gate.png", "bridge.png", "fit.png"}
+        parts = {"map.stl": 1, "bridge-half.stl": 1, "fit-test.stl": 3}
+        with ZipFile(example / "golden-gate.zip") as archive:
+            self.assertCountEqual(archive.namelist(), docs | parts.keys())
+            for name in docs:
+                self.assertEqual(archive.read(name), (example / name).read_bytes())
+            for name, count in parts.items():
+                with archive.open(name) as stream:
+                    model = trimesh.load(stream, file_type="stl")
+                self.assertTrue(model.is_volume, name)
+                self.assertEqual(model.body_count, count, name)
+                self.assertAlmostEqual(model.bounds[0, 2], 0)
+                if name == "map.stl":
+                    check(model, 216)
+                elif name == "bridge-half.stl":
+                    np.testing.assert_allclose(
+                        model.extents, [107, 22.32, 1.88], atol=1e-4
+                    )
 
     def test_failed_render_removes_only_its_own_mesh(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -35,3 +35,10 @@ __pycache__/
 settings.json
 .env
 .env.*
+
+# Only the reviewed public example is published with the source.
+*.zip
+!/examples/golden-gate/golden-gate.png
+!/examples/golden-gate/bridge.png
+!/examples/golden-gate/fit.png
+!/examples/golden-gate/golden-gate.zip
